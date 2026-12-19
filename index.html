@@ -1,1 +1,251 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pakistan Gaming Hub - Dino Runner</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:linear-gradient(135deg,#071b16,#123b2b);
+ color:white;
+ font-family:Arial,sans-serif;
+ text-align:center;
+ min-height:100vh;
+ padding:20px 12px;
+}
+h1{color:#39e68c;font-size:27px}
+.subtitle{color:#c5e8d4}
+.game-box{
+ max-width:650px;
+ margin:20px auto;
+ background:#10291f;
+ border:2px solid #20c978;
+ border-radius:18px;
+ padding:15px;
+ box-shadow:0 0 25px #00bd7050;
+}
+canvas{
+ width:100%;
+ background:linear-gradient(#b9edff,#edffda);
+ border-radius:10px;
+ display:block;
+ touch-action:manipulation;
+}
+.stats{
+ display:flex;
+ justify-content:space-around;
+ margin:15px 0;
+ font-size:17px;
+ font-weight:bold;
+}
+button{
+ background:#16b96c;
+ color:white;
+ border:0;
+ border-radius:12px;
+ padding:13px 25px;
+ font-size:17px;
+ font-weight:bold;
+ margin:6px;
+ cursor:pointer;
+}
+button:active{transform:scale(.96)}
+.instructions{color:#c9e8d7;line-height:1.7}
+footer{margin:25px;color:#a5d5bb;font-size:13px}
+</style>
+</head>
+
+<body>
+
+<h1>🇵🇰 PAKISTAN GAMING HUB</h1>
+<p class="subtitle">🦖 DINO RUNNER CHALLENGE</p>
+
+<div class="game-box">
+
+<div class="stats">
+ <span>Score: <span id="score">0</span></span>
+ <span>Best: <span id="best">0</span></span>
+</div>
+
+<canvas id="game" width="600" height="260"></canvas>
+
+<button onclick="startGame()">▶ START GAME</button>
+<button onclick="jump()">⬆ JUMP</button>
+
+<p class="instructions">
+Tap JUMP to avoid the cactus!<br>
+Collect your highest score and challenge yourself.
+</p>
+
+</div>
+
+<footer>© 2026 Pakistan Gaming Hub | Play & Enjoy 🎮</footer>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let dino={x:55,y:185,w:35,h:45,vy:0};
+let obstacles=[];
+let score=0;
+let best=Number(localStorage.getItem("dinoBest")||0);
+let speed=5;
+let gravity=.65;
+let running=false;
+let gameOver=false;
+let frame=0;
+
+document.getElementById("best").textContent=best;
+
+function drawDino(){
+ ctx.fillStyle="#168c49";
+ ctx.fillRect(dino.x+5,dino.y+12,27,29);
+ ctx.fillRect(dino.x+19,dino.y+2,19,20);
+ ctx.fillRect(dino.x+29,dino.y+8,13,9);
+ ctx.fillStyle="white";
+ ctx.fillRect(dino.x+30,dino.y+5,5,5);
+ ctx.fillStyle="#168c49";
+ ctx.fillRect(dino.x+8,dino.y+38,7,9);
+ ctx.fillRect(dino.x+25,dino.y+38,7,9);
+}
+
+function drawGround(){
+ ctx.fillStyle="#558d36";
+ ctx.fillRect(0,230,600,30);
+ ctx.fillStyle="#315b25";
+ for(let i=0;i<600;i+=25){
+  ctx.fillRect(i,230,12,3);
+ }
+}
+
+function drawCactus(o){
+ ctx.fillStyle="#187d35";
+ ctx.fillRect(o.x+8,o.y,14,o.h);
+ ctx.fillRect(o.x,o.y+12,10,7);
+ ctx.fillRect(o.x,o.y+12,5,16);
+ ctx.fillRect(o.x+19,o.y+20,10,7);
+ ctx.fillRect(o.x+24,o.y+20,5,16);
+}
+
+function draw(){
+ ctx.clearRect(0,0,600,260);
+
+ ctx.fillStyle="#fff";
+ ctx.beginPath();
+ ctx.arc(490,45,20,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.fillStyle="#a5d5eb";
+ ctx.beginPath();
+ ctx.arc(140,55,18,0,Math.PI*2);
+ ctx.arc(160,55,24,0,Math.PI*2);
+ ctx.arc(180,55,17,0,Math.PI*2);
+ ctx.fill();
+
+ drawGround();
+ drawDino();
+ obstacles.forEach(drawCactus);
+}
+
+function startGame(){
+ score=0;
+ speed=5;
+ frame=0;
+ obstacles=[];
+ dino.y=185;
+ dino.vy=0;
+ running=true;
+ gameOver=false;
+ document.getElementById("score").textContent=0;
+ requestAnimationFrame(loop);
+}
+
+function jump(){
+ if(!running && !gameOver){
+  startGame();
+  return;
+ }
+ if(running && dino.y>=185){
+  dino.vy=-12;
+ }
+ if(gameOver) startGame();
+}
+
+function loop(){
+ if(!running)return;
+
+ frame++;
+ dino.vy+=gravity;
+ dino.y+=dino.vy;
+
+ if(dino.y>185){
+  dino.y=185;
+  dino.vy=0;
+ }
+
+ if(frame%90===0){
+  obstacles.push({x:610,y:195,w:28,h:35});
+ }
+
+ obstacles.forEach(o=>{
+  o.x-=speed;
+
+  if(dino.x+32>o.x && dino.x+5<o.x+28 &&
+     dino.y+40>o.y){
+    endGame();
+  }
+ });
+
+ obstacles=obstacles.filter(o=>o.x>-40);
+
+ if(frame%6===0){
+  score++;
+  document.getElementById("score").textContent=score;
+ }
+
+ speed=Math.min(10,5+score/400);
+
+ if(score>best){
+  best=score;
+  localStorage.setItem("dinoBest",best);
+  document.getElementById("best").textContent=best;
+ }
+
+ draw();
+ requestAnimationFrame(loop);
+}
+
+function endGame(){
+ running=false;
+ gameOver=true;
+ draw();
+
+ ctx.fillStyle="#153b27";
+ ctx.fillRect(145,85,310,85);
+ ctx.fillStyle="white";
+ ctx.font="bold 27px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("GAME OVER!",300,120);
+ ctx.font="17px Arial";
+ ctx.fillText("Press Restart to Play Again",300,150);
+}
+
+canvas.addEventListener("pointerdown",jump);
+
+document.addEventListener("keydown",e=>{
+ if(e.code==="Space" || e.code==="ArrowUp"){
+  e.preventDefault();
+  jump();
+ }
+});
+
+draw();
+</script>
+
+</body>
+</html>
